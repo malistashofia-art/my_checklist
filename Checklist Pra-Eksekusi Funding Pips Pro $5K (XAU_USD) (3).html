@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pre-Flight Protocol v3 — Funding Pips Pro $5K (XAU/USD)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#131c2e',
+                            950: '#070b14',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            background-color: #070b14;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            background-image:
+                radial-gradient(circle at 10% 10%, rgba(59, 130, 246, 0.09), transparent 34%),
+                radial-gradient(circle at 88% 85%, rgba(16, 185, 129, 0.08), transparent 34%);
+        }
+        .glass-panel {
+            background: rgba(19, 28, 46, 0.86);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .fp-badge {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+        }
+        .check-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .check-card:hover {
+            border-color: rgba(59, 130, 246, 0.45);
+            background: rgba(30, 41, 59, 0.65);
+        }
+        .check-card.checked-state {
+            background: rgba(6, 78, 59, 0.28);
+            border-color: rgba(16, 185, 129, 0.55);
+        }
+        .sd-btn {
+            transition: all 0.15s ease;
+        }
+        .sd-btn-active-good {
+            background-color: rgba(16, 185, 129, 0.22);
+            border-color: #34d399;
+            color: #6ee7b7;
+            box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.35);
+        }
+        .sd-btn-active-warn {
+            background-color: rgba(245, 158, 11, 0.22);
+            border-color: #fbbf24;
+            color: #fde68a;
+            box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35);
+        }
+        .sd-btn-active-bad {
+            background-color: rgba(244, 63, 94, 0.24);
+            border-color: #fb7185;
+            color: #fecdd3;
+            box-shadow: 0 0 0 1px rgba(251, 113, 133, 0.35);
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090d16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-500 selection:text-slate-950 pb-16">
+
+    <!-- TOP HEADER & TELEMETRY -->
+    <header class="sticky top-0 z-40 bg-slate-950/92 backdrop-blur-md border-b border-slate-800/80">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl fp-badge flex items-center justify-center text-white font-extrabold text-sm shadow-lg shadow-blue-500/25">
+                    FP
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="font-extrabold text-white text-sm sm:text-base tracking-tight">PRE-FLIGHT PROTOCOL v3</h1>
+                        <span id="headerAccountBadge" class="px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider bg-blue-500/15 text-blue-300 border border-blue-500/40 rounded-full font-bold">
+                            FUNDING PIPS PRO $5K • PHASE 1 (6%)
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Kalibrasi Jurnal 55 Trade • Filter ±2 SD • Anti-Running Candle &amp; Anti-NOTHING Shield</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3 ml-auto">
+                <button type="button" onclick="toggleSheetsModal()" class="px-3 py-2 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-300 text-xs font-semibold border border-emerald-500/40 transition flex items-center gap-1.5">
+                    <span id="sheetsStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span id="sheetsBtnLabel">Hubungkan Google Sheets</span>
+                </button>
+                <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 flex items-center gap-2">
+                    <span class="text-[11px] text-slate-400 font-mono">VERIFIKASI:</span>
+                    <span id="topScoreText" class="text-xs sm:text-sm font-mono font-extrabold text-rose-400">0 / 12</span>
+                </div>
+                <button type="button" onclick="resetAllProtocol()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    <span>Reset Form</span>
+                </button>
+            </div>
+        </div>
+        <div class="w-full h-1 bg-slate-900 overflow-hidden">
+            <div id="topProgressBar" class="h-full bg-rose-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+    </header>
+
+    <!-- GOOGLE SHEETS INTEGRATION MODAL -->
+    <div id="sheetsConfigModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl max-w-3xl w-full p-5 sm:p-6 border border-slate-700 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-4 border-b border-slate-800 pb-3">
+                <div>
+                    <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">INTEGRASI OTOMATIS GOOGLE SHEETS</span>
+                    <h3 class="text-base sm:text-lg font-extrabold text-white mt-1">Hubungkan HTML ke Sheet 'Data Trading' &amp; 'Note'</h3>
+                </div>
+                <button type="button" onclick="toggleSheetsModal()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-mono">✕ Tutup</button>
+            </div>
+
+            <div class="space-y-2 bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+                <label for="webhookUrlInput" class="text-xs font-mono uppercase text-amber-400 font-bold block">Tempel URL Web App Google Apps Script Anda</label>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="webhookUrlInput" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-emerald-400">
+                    <button type="button" onclick="saveWebhookUrl()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition shrink-0">
+                        Simpan Koneksi
+                    </button>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <span id="webhookSaveFeedback" class="text-[11px] font-mono text-slate-400">Status: Belum ada URL Web App yang disimpan.</span>
+                    <div class="flex items-center gap-2">
+                        <label for="defaultOutcomeSelect" class="text-[11px] font-mono text-slate-300">Hasil Default ke Sheet:</label>
+                        <select id="defaultOutcomeSelect" class="bg-slate-950 border border-slate-700 text-[11px] text-white rounded-lg px-2 py-1 font-mono">
+                            <option value="OPEN">OPEN (Diisi Nanti)</option>
+                            <option value="TP">TP (Win = 1)</option>
+                            <option value="SL">SL (Win = 0)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-mono uppercase text-cyan-400 font-bold">Koneksi &amp; Cadangan Kode Apps Script</span>
+                    <button type="button" onclick="copyAppsScriptCode()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 text-[11px] font-mono font-bold border border-slate-700 transition">
+                        <span id="copyScriptBtnText">Salin Kode Apps Script</span>
+                    </button>
+                </div>
+                <p class="text-xs text-slate-300 bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+                    URL Apps Script Anda yang disimpan sebelumnya akan tetap otomatis bekerja. Data <strong>Mode Arah (Searah/Counter-Trend)</strong> dan <strong>Level SD</strong> akan otomatis tertulis rapi di kolom catatan <code>Note</code>.
+                </p>
+                <details class="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+                    <summary class="text-[11px] font-mono text-slate-400 cursor-pointer hover:text-white select-none">Lihat Kode Cadangan Apps Script (doPost)</summary>
+                    <textarea id="appsScriptCodeBox" readonly rows="8" class="w-full mt-2 bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-[11px] font-mono text-emerald-300 focus:outline-none leading-relaxed">function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) {
+    var files = DriveApp.getFilesByName('Trading Jurnal');
+    if (files.hasNext()) ss = SpreadsheetApp.open(files.next());
+  }
+  var data = JSON.parse(e.postData.contents);
+  var sheetTrade = ss.getSheetByName('Data Trading') || ss.getSheets()[1];
+  var nextRow = 1;
+  var colA = sheetTrade.getRange('A1:A200').getValues();
+  for (var i = 1; i < colA.length; i++) {
+    if (colA[i][0] === 'Skor') break;
+    if (colA[i][0] !== '' && !isNaN(colA[i][0])) nextRow = i + 2;
+  }
+  var nextId = nextRow - 1;
+  var winVal = data.outcome === 'TP' ? 1 : (data.outcome === 'SL' ? 0 : '');
+  sheetTrade.getRange(nextRow, 1, 1, 12).setValues([[
+    nextId, data.date, data.session, 'XAU/USD',
+    data.cond, data.entry, data.sellScore, data.buyScore,
+    data.geo, data.tech, data.outcome, winVal
+  ]]);
+  var sheetNote = ss.getSheetByName('Note') || ss.getSheets()[2];
+  var colNote = sheetNote.getRange('B1:B100').getValues();
+  var noteRow = 2;
+  for (var j = 1; j < colNote.length; j++) {
+    if (colNote[j][0] !== '') noteRow = j + 2;
+  }
+  sheetNote.getRange(noteRow, 1, 1, 2).setValues([[
+    noteRow - 1,
+    'T.' + nextId + ' (' + data.cond + '+' + data.entry + ' | ' + data.tech + '): ' + data.thesis
+  ]]);
+  return ContentService.createTextOutput(JSON.stringify({ status: 'success', tradeId: nextId }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</textarea>
+                </details>
+            </div>
+        </div>
+    </div>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+
+        <!-- SECTION 1: TELEMETRY, 55-TRADE AUDIT REMINDER & RISK CONTROLS -->
+        <section class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4 border-blue-500/25">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-800/80 pb-3.5">
+                <div class="space-y-1">
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-blue-400 font-semibold">FUNDING PIPS 2-STEP PRO $5K • DATA AUDIT TERKINI (55 TRADE)</span>
+                    <h2 class="text-base sm:text-lg font-bold text-white">Target Phase 6% ($300) • Daily DD -$150 &amp; Lantai Statis $4.700</h2>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                    <span id="phaseTargetPill" class="px-2.5 py-1 rounded-lg bg-blue-950/60 border border-blue-500/40 text-blue-200">
+                        Target P1: <strong>+$300 (6%)</strong>
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-rose-950/50 border border-rose-500/30 text-rose-300">
+                        Daily DD 3%: <strong>-$150</strong>
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-rose-950/50 border border-rose-500/30 text-rose-300">
+                        Static Floor 6%: <strong>$4.700</strong>
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-emerald-950/50 border border-emerald-500/30 text-emerald-300">
+                        LS 55-Trade: <strong>85,7% (30/35)</strong>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Live 55-Trade Audit Reality Strip -->
+            <div class="p-3.5 rounded-xl bg-slate-900/90 border border-blue-500/30 text-xs text-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="space-y-0.5">
+                    <strong class="text-blue-400 font-mono uppercase block">FAKTA JURNAL 55 TRADE ANDA: EDGE 100% DI LS — BENCANA 100% DI NOTHING</strong>
+                    <p class="text-slate-300 leading-relaxed">
+                        Setup <strong class="text-emerald-400">LS = 30 TP / 5 SL (WR 85,71%, PF 6,00)</strong>. Sebaliknya, <strong class="text-rose-400">NOTHING = 0 TP / 11 SL (WR 0,0%)</strong> termasuk Trade #54 &amp; #55. Jangan pernah klik order tanpa <strong>LS Close + Lokasi SD Valid</strong>!
+                    </p>
+                </div>
+                <span class="px-3 py-1.5 rounded-lg bg-blue-500/15 border border-blue-400/30 font-mono text-[11px] font-bold text-blue-300 shrink-0 self-start md:self-center">
+                    Next Trade: #<span id="nextTradeBadgeNo">56</span>
+                </span>
+            </div>
+
+            <!-- Interactive Risk Controls -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+                    <label for="fpPhaseSelect" class="text-[10px] font-mono uppercase text-blue-400 block mb-1">Fase Akun Funding Pips</label>
+                    <select id="fpPhaseSelect" onchange="evaluateProtocol()" class="w-full bg-slate-950 border border-slate-700 text-xs text-white rounded-lg px-2.5 py-1.5 font-semibold focus:outline-none focus:border-blue-400">
+                        <option value="phase1">Phase 1 (Target 6% / $300)</option>
+                        <option value="phase2">Phase 2 (Target 6% / $300)</option>
+                        <option value="master">Master Account (Funded Live)</option>
+                    </select>
+                </div>
+
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+                    <label for="riskModeSelect" class="text-[10px] font-mono uppercase text-emerald-400 block mb-1">Pilihan Risiko per Trade</label>
+                    <select id="riskModeSelect" onchange="evaluateProtocol()" class="w-full bg-slate-950 border border-slate-700 text-xs text-white rounded-lg px-2.5 py-1.5 font-semibold focus:outline-none focus:border-emerald-400">
+                        <option value="safe25">0,50% ($25) — 12-Bullet Safe Shield</option>
+                        <option value="a_plus30">0,60% ($30) — Khusus Setup A+ (±2 SD)</option>
+                        <option value="rec15">0,30% ($15) — Mode Pemulihan Pasca SL</option>
+                    </select>
+                </div>
+
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+                    <label for="dailyStatusSelect" class="text-[10px] font-mono uppercase text-slate-400 block mb-1">Status Hari Ini (Max 2 Trade)</label>
+                    <select id="dailyStatusSelect" onchange="evaluateProtocol()" class="w-full bg-slate-950 border border-slate-700 text-xs text-white rounded-lg px-2.5 py-1.5 font-medium focus:outline-none focus:border-blue-400">
+                        <option value="trade1">Trade Pertama Hari Ini (0 Trade)</option>
+                        <option value="trade2_after_sl">Trade Kedua (Pasca 1x SL &amp; Jeda &gt;60m)</option>
+                        <option value="trade1_tp">Trade Pertama Sudah TP (Lock the Green)</option>
+                        <option value="max_reached">Sudah 2x Trade Hari Ini</option>
+                    </select>
+                </div>
+
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+                    <label for="streakStatusSelect" class="text-[10px] font-mono uppercase text-slate-400 block mb-1">Status Emosi / Streak</label>
+                    <select id="streakStatusSelect" onchange="evaluateProtocol()" class="w-full bg-slate-950 border border-slate-700 text-xs text-white rounded-lg px-2.5 py-1.5 font-medium focus:outline-none focus:border-blue-400">
+                        <option value="normal">Normal (Tenang &amp; Objektif)</option>
+                        <option value="anxious">Berdebar / Tegang (Lot Terkecil $20)</option>
+                        <option value="winstreak">Euforia Win Streak (3x–5x TP — Waspada!)</option>
+                        <option value="recovery">Pemulihan Pasca 2x SL ($15 / Lot 0.02)</option>
+                        <option value="lockout_2sl">Baru Kena 2x SL Beruntun (Libur 24 Jam!)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Contextual Warning Banner -->
+            <div id="contextWarningBanner" class="hidden p-3 rounded-xl bg-amber-950/35 border border-amber-500/45 text-xs text-amber-100 leading-relaxed space-y-1"></div>
+
+            <!-- Active Risk Summary Strip -->
+            <div id="riskAllocationCard" class="bg-blue-950/25 border border-blue-500/35 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <span class="text-[11px] font-mono uppercase text-blue-400 font-bold">ALOKASI RISIKO TERKUNCI:</span>
+                    <span id="allowedRiskText" class="text-sm sm:text-base font-mono font-extrabold text-white">0,50% ($25) [12-BULLET SHIELD]</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono">
+                    <span id="allowedTargetText" class="text-emerald-300 font-semibold">TP 1:1 +$25 | 1:1,5 +$37,5</span>
+                    <span id="targetRNeededBadge" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300 font-bold">Target 6% = Butuh +12R Bersih</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: XAU/USD LOT CALCULATOR -->
+        <section class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                <div>
+                    <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-400 font-bold">KALKULATOR LOT XAU/USD (KONTRAK STANDAR 100 OZ)</span>
+                    <h2 class="text-sm sm:text-base font-bold text-white mt-0.5">Hitung Ukuran Lot Presisi untuk Batas Risiko Dolar Terpilih</h2>
+                </div>
+                <span class="text-[11px] font-mono text-slate-400">Pembulatan ke bawah (2 desimal)</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                <div class="lg:col-span-6 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label for="slDistanceInput" class="text-xs font-mono text-slate-300 font-semibold">Jarak Stop Loss XAU/USD (Dolar Emas):</label>
+                        <span id="slPipsEquivalent" class="text-[11px] font-mono text-amber-400">= 60 Pips / 600 Points</span>
+                    </div>
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                        <div class="relative flex-1 min-w-[110px]">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-xs">$</span>
+                            <input id="slDistanceInput" type="number" step="0.5" min="1" max="50" value="6" oninput="evaluateProtocol()" class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-7 pr-3 py-2 text-sm font-mono font-bold text-white focus:outline-none focus:border-blue-400">
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="setSlPreset(4)" class="px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-mono text-slate-200 transition">$4</button>
+                            <button type="button" onclick="setSlPreset(5)" class="px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-mono text-slate-200 transition">$5</button>
+                            <button type="button" onclick="setSlPreset(6)" class="px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-mono text-slate-200 transition">$6</button>
+                            <button type="button" onclick="setSlPreset(8)" class="px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-mono text-slate-200 transition">$8</button>
+                            <button type="button" onclick="setSlPreset(10)" class="px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-mono text-slate-200 transition">$10</button>
+                            <button type="button" onclick="setSlPreset(12)" class="px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-mono text-slate-200 transition">$12</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-6 grid grid-cols-3 gap-2.5">
+                    <div class="bg-blue-950/30 border border-blue-500/40 rounded-xl p-3 text-center">
+                        <span class="text-[10px] font-mono uppercase text-blue-400 block">Lot Eksekusi</span>
+                        <span id="calcLotOutput" class="text-xl sm:text-2xl font-mono font-extrabold text-white block mt-0.5">0.04</span>
+                        <span id="calcActualRiskText" class="text-[10px] font-mono text-blue-300">Risiko Riil: $24,00</span>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 text-center">
+                        <span class="text-[10px] font-mono uppercase text-emerald-400 block">Target TP (1:1 / 1:1,5)</span>
+                        <span id="calcTpDistanceText" class="text-sm sm:text-base font-mono font-bold text-white block mt-1">$6,0 / $9,0</span>
+                        <span id="calcTpDollarText" class="text-[10px] font-mono text-emerald-300">+$24 / +$36</span>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 text-center">
+                        <span class="text-[10px] font-mono uppercase text-slate-400 block">Ketahanan Daily DD</span>
+                        <span id="calcDailyRounds" class="text-sm sm:text-base font-mono font-bold text-emerald-400 block mt-1">6x SL</span>
+                        <span class="text-[10px] font-mono text-slate-400">Batas -$150</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: PARAMETER SCANNER (WITH EXPLICIT SEARAH/COUNTER-TREND & -2 TO +2 SD SELECTOR) -->
+        <section class="glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 border-b border-slate-800 pb-4">
+                <div>
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-cyan-400 font-semibold">DETEKTOR SETUP • MODE ARAH (SEARAH / COUNTER-TREND) &amp; FILTER ±2 SD</span>
+                    <h2 class="text-base sm:text-lg font-bold text-white mt-0.5">Pilih Parameter Pasar, Mode Arah &amp; Posisi SD Sebelum Mencentang Checklist</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="trendDirectionBadge" class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+                        SEARAH TREN • BUY (-2 SD)
+                    </span>
+                    <span id="setupExpectancyBadge" class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+                        Bull+Buy+LS: 100,0% (11 TP / 0 SL)
+                    </span>
+                </div>
+            </div>
+
+            <!-- Row 1: Market Condition, Searah vs Counter-Trend, and Standard Deviation (-2 to +2) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- Kondisi Pasar + Mode Arah (Searah vs Counter-Trend) -->
+                <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-2">
+                        <label for="paramMarketCond" class="text-[11px] font-mono uppercase text-slate-400 block">1. Kondisi Tren Pasar (KP)</label>
+                        <select id="paramMarketCond" onchange="onDirectionControlChange()" class="w-full bg-slate-950 border border-slate-700 text-xs text-white rounded-lg px-2.5 py-2 font-bold focus:outline-none focus:border-blue-400">
+                            <option value="Bull">Bull (Tren Naik)</option>
+                            <option value="Bear">Bear (Tren Turun)</option>
+                        </select>
+                        <div class="flex items-center justify-between text-[10px] font-mono pt-0.5">
+                            <span class="text-slate-400">Arah Entry Otomatis:</span>
+                            <span id="derivedEntryBadge" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-extrabold">BUY (Bull + Buy)</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-2">
+                        <label for="paramTradeMode" class="text-[11px] font-mono uppercase text-amber-400 font-bold block">2. Mode: Searah / Counter-Trend</label>
+                        <select id="paramTradeMode" onchange="onDirectionControlChange()" class="w-full bg-slate-950 border border-slate-700 text-xs text-white rounded-lg px-2.5 py-2 font-bold focus:outline-none focus:border-amber-400">
+                            <option value="Searah">Searah Tren (Trend-Following)</option>
+                            <option value="Counter">Counter-Trend (Wajib ±2 SD!)</option>
+                        </select>
+                        <p id="alignmentHint" class="text-[10px] text-emerald-400 leading-tight">Searah Tren: Bull+Buy+LS = 100% WR (11/11 TP)</p>
+                    </div>
+                </div>
+
+                <!-- Interactive Standard Deviation Selector (-2 SD to +2 SD) -->
+                <div class="lg:col-span-6 bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="paramSd" class="text-[11px] font-mono uppercase text-cyan-400 font-bold">3. Posisi Standar Deviasi (-2 SD s/d +2 SD)</label>
+                        <select id="paramSd" onchange="syncSdButtonsAndEvaluate()" class="bg-slate-950 border border-slate-700 text-[11px] font-mono font-bold text-white rounded-lg px-2 py-1 focus:outline-none focus:border-cyan-400">
+                            <option value="-2">-2 SD (Ekstrem Bawah)</option>
+                            <option value="-1.5">-1.5 SD (Bawah)</option>
+                            <option value="-1">-1 SD (Dekat Rerata)</option>
+                            <option value="0">SD 0 (Tengah / Banned)</option>
+                            <option value="1">+1 SD (Dekat Rerata)</option>
+                            <option value="1.5">+1.5 SD (Atas)</option>
+                            <option value="2">+2 SD (Ekstrem Atas)</option>
+                        </select>
+                    </div>
+
+                    <!-- Clickable SD Scale Buttons (-2 to +2) -->
+                    <div class="grid grid-cols-7 gap-1.5 pt-0.5" role="group" aria-label="Pilih Standar Deviasi">
+                        <button type="button" data-sd="-2" onclick="selectSdLevel('-2')" class="sd-btn py-2 rounded-lg bg-slate-950 border border-slate-700 text-[11px] font-mono font-bold text-slate-300 hover:border-cyan-400">-2</button>
+                        <button type="button" data-sd="-1.5" onclick="selectSdLevel('-1.5')" class="sd-btn py-2 rounded-lg bg-slate-950 border border-slate-700 text-[11px] font-mono font-bold text-slate-300 hover:border-cyan-400">-1.5</button>
+                        <button type="button" data-sd="-1" onclick="selectSdLevel('-1')" class="sd-btn py-2 rounded-lg bg-slate-950 border border-slate-700 text-[11px] font-mono font-bold text-slate-300 hover:border-cyan-400">-1</button>
+                        <button type="button" data-sd="0" onclick="selectSdLevel('0')" class="sd-btn py-2 rounded-lg bg-slate-950 border border-slate-700 text-[11px] font-mono font-bold text-slate-400 hover:border-rose-400">0</button>
+                        <button type="button" data-sd="1" onclick="selectSdLevel('1')" class="sd-btn py-2 rounded-lg bg-slate-950 border border-slate-700 text-[11px] font-mono font-bold text-slate-300 hover:border-cyan-400">+1</button>
+                        <button type="button" data-sd="1.5" onclick="selectSdLevel('1.5')" class="sd-btn py-2 rounded-lg bg-slate-950 border border-slate-700 text-[11px] font-mono font-bold text-slate-300 hover:border-cyan-400">+1.5</button>
+                        <button type="button" data-sd="2" onclick="selectSdLevel('2')" class="sd-btn py-2 rounded-lg bg-slate-950 border border-slate-700 text-[11px] font-mono font-bold text-slate-300 hover:border-cyan-400">+2</button>
+                    </div>
+                    <p id="sdHint" class="text-[10px] text-emerald-400 font-semibold leading-tight">✓ -2 SD: Ekstrem Bawah Ideal untuk BUY menuju SD 0</p>
+                </div>
+            </div>
+
+            <!-- Row 2: Session, Macro Score, Geopolitics/News, Technical Confirmation -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                    <label for="paramSession" class="text-[11px] font-mono uppercase text-slate-400 block">4. Sesi Pasar</label>
+                    <select id="paramSession" onchange="evaluateProtocol()" class="w-full bg-slate-950 border border-slate-700 text-xs text-white rounded-lg px-2.5 py-2 font-semibold focus:outline-none focus:border-blue-400">
+                        <option value="New York">New York (Valid)</option>
+                        <option value="Asia">Asia (HARD BANNED!)</option>
+                    </select>
+                    <p class="text-[10px] text-slate-400">Sesi Asia WR 0% (Trade #1 SL)</p>
+                </div>
+
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                    <label for="paramScore" class="text-[11px] font-mono uppercase text-slate-400 block">5. Skor Makro (DXY/US10Y)</label>
+                    <select id="paramScore" onchange="evaluateProtocol()" class="w-full bg-slate-950 border border-slate-700 text-xs text-white rounded-lg px-2.5 py-2 font-semibold focus:outline-none focus:border-blue-400">
+                        <option value="2">Skor 2 (DXY &amp; US10Y Bearish)</option>
+                        <option value="1">Skor 1 (DXY &amp; US10Y Bullish)</option>
+                        <option value="3">Skor 3 (Divergen / Berlawanan)</option>
+                    </select>
+                    <p class="text-[10px] text-slate-400">55-Trade: Skor 1 (80,0%) • Skor 2 (66,7%)</p>
+                </div>
+
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                    <label for="paramGeo" class="text-[11px] font-mono uppercase text-slate-400 block">6. Katalis Fundamental / News</label>
+                    <select id="paramGeo" onchange="evaluateProtocol()" class="w-full bg-slate-950 border border-slate-700 text-xs text-white rounded-lg px-2.5 py-2 font-semibold focus:outline-none focus:border-blue-400">
+                        <option value="Nothing">Nothing (Pasar Normal)</option>
+                        <option value="NEWS_WAIT">NEWS (Sudah Tunggu &gt;30m)</option>
+                        <option value="NEWS_NOW">NEWS / FOMC / CPI (&lt;30m • Banned!)</option>
+                        <option value="WAR">WAR (Eskalasi Konflik)</option>
+                    </select>
+                    <p class="text-[10px] text-slate-400">Normal WR 70,0% • Menjelang FOMC Banned</p>
+                </div>
+
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                    <label for="paramTech" class="text-[11px] font-mono uppercase text-slate-400 block">7. Konfirmasi Teknikal</label>
+                    <select id="paramTech" onchange="evaluateProtocol()" class="w-full bg-slate-950 border border-slate-700 text-xs text-emerald-400 rounded-lg px-2.5 py-2 font-bold focus:outline-none focus:border-blue-400">
+                        <option value="LS">LS (Liquidity Sweep Sudah Close)</option>
+                        <option value="MSS">MSS Murni (HARD BANNED!)</option>
+                        <option value="NOTHING">NOTHING / FOMO (HARD BANNED!)</option>
+                    </select>
+                    <p class="text-[10px] text-emerald-400">LS: 85,7% (30/35) • NOTHING: 0% (0/11)</p>
+                </div>
+            </div>
+
+            <!-- Dynamic Hard-Ban Warning Banner -->
+            <div id="hardBanAlert" class="hidden p-4 rounded-xl bg-rose-950/40 border-2 border-rose-500/70 text-rose-200 space-y-1.5">
+                <div class="flex items-center gap-2 text-rose-400 font-mono font-extrabold text-xs sm:text-sm uppercase">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                    <span>PELANGGARAN DAFTAR LARANGAN MUTLAK (HARD BANNED DETECTED!)</span>
+                </div>
+                <ul id="hardBanList" class="text-xs space-y-1 list-disc list-inside text-rose-100 font-medium"></ul>
+            </div>
+        </section>
+
+        <!-- SECTION 4: 3-STAGE PRE-FLIGHT CHECKLIST -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+            <!-- GERBANG 1 -->
+            <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                        <div>
+                            <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 font-bold">GERBANG 1</span>
+                            <h3 class="text-base font-bold text-white mt-1">Filter Lingkungan Makro &amp; Waktu</h3>
+                        </div>
+                        <span id="stage1Badge" class="text-xs font-mono font-bold text-slate-400">0/3</span>
+                    </div>
+
+                    <div class="space-y-3">
+                        <label class="check-card block p-3.5 rounded-xl bg-slate-900/75 border border-slate-800 cursor-pointer select-none">
+                            <div class="flex items-start gap-3">
+                                <input type="checkbox" onchange="evaluateProtocol()" class="pf-check stage-1 mt-0.5 w-4 h-4 rounded accent-emerald-500 shrink-0">
+                                <div class="space-y-1">
+                                    <span class="text-xs font-bold text-white block">1.1 Eksekusi di Sesi New York</span>
+                                    <p class="text-[11px] text-slate-300 leading-relaxed">Bukan Sesi Asia. Likuiditas institusional XAU/USD berada pada sesi New York.</p>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="check-card block p-3.5 rounded-xl bg-slate-900/75 border border-slate-800 cursor-pointer select-none">
+                            <div class="flex items-start gap-3">
+                                <input type="checkbox" onchange="evaluateProtocol()" class="pf-check stage-1 mt-0.5 w-4 h-4 rounded accent-emerald-500 shrink-0">
+                                <div class="space-y-1">
+                                    <span class="text-xs font-bold text-white block">1.2 Bebas Jendela FOMC / CPI / NFP (&gt;30m)</span>
+                                    <p class="text-[11px] text-slate-300 leading-relaxed">Tidak sedang menjelang rilis berita besar (pelajaran Trade #55 menjelang FOMC), atau <strong>sudah menunggu &gt;30 menit</strong> pasca rilis.</p>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="check-card block p-3.5 rounded-xl bg-slate-900/75 border border-slate-800 cursor-pointer select-none">
+                            <div class="flex items-start gap-3">
+                                <input type="checkbox" onchange="evaluateProtocol()" class="pf-check stage-1 mt-0.5 w-4 h-4 rounded accent-emerald-500 shrink-0">
+                                <div class="space-y-1">
+                                    <span class="text-xs font-bold text-white block">1.3 Validasi Skor Korelasi DXY &amp; US10Y</span>
+                                    <p class="text-[11px] text-slate-300 leading-relaxed">Prioritas <strong>Skor 1</strong> (WR 80,0%) atau <strong>Skor 2</strong> (WR 66,7%). Jika <strong>Skor 3</strong>, haram masuk di tren <em>Bearish</em> (WR 11,1%).</p>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-800/80 text-[11px] font-mono text-slate-400 flex justify-between">
+                    <span>Win Rate Skor 1 &amp; 2 (55 Trade):</span>
+                    <span class="text-emerald-400 font-bold">72,73% (24/33)</span>
+                </div>
+            </div>
+
+            <!-- GERBANG 2 -->
+            <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                        <div>
+                            <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">GERBANG 2</span>
+                            <h3 class="text-base font-bold text-white mt-1">Konfirmasi SD, Arah &amp; Teknikal</h3>
+                        </div>
+                        <span id="stage2Badge" class="text-xs font-mono font-bold text-slate-400">0/3</span>
+                    </div>
+
+                    <div class="space-y-3">
+                        <label class="check-card block p-3.5 rounded-xl bg-slate-900/75 border border-slate-800 cursor-pointer select-none">
+                            <div class="flex items-start gap-3">
+                                <input type="checkbox" onchange="evaluateProtocol()" class="pf-check stage-2 mt-0.5 w-4 h-4 rounded accent-emerald-500 shrink-0">
+                                <div class="space-y-1">
+                                    <span class="text-xs font-bold text-white block">2.1 Validasi Lokasi SD &amp; Arah (Searah vs CT)</span>
+                                    <p id="check21DynamicText" class="text-[11px] text-slate-300 leading-relaxed">Transaksi Searah Tren di area -SD untuk Buy / +SD untuk Sell. Jika <em>Counter-Trend</em>, <strong>WAJIB menyentuh ekstrem -2 SD atau +2 SD</strong>.</p>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="check-card block p-3.5 rounded-xl bg-slate-900/75 border border-slate-800 cursor-pointer select-none">
+                            <div class="flex items-start gap-3">
+                                <input type="checkbox" onchange="evaluateProtocol()" class="pf-check stage-2 mt-0.5 w-4 h-4 rounded accent-emerald-500 shrink-0">
+                                <div class="space-y-1">
+                                    <span class="text-xs font-bold text-emerald-400 block">2.2 Pemicu Mutlak: Liquidity Sweep (LS)</span>
+                                    <p class="text-[11px] text-slate-300 leading-relaxed">Harga benar-benar menyapu likuiditas ekstrem, gagal tembus, dan <strong>menutup kembali ke dalam range</strong>. (<code>NOTHING</code> = 0 TP / 11 SL!).</p>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="check-card block p-3.5 rounded-xl bg-slate-900/75 border border-slate-800 cursor-pointer select-none">
+                            <div class="flex items-start gap-3">
+                                <input type="checkbox" onchange="evaluateProtocol()" class="pf-check stage-2 mt-0.5 w-4 h-4 rounded accent-emerald-500 shrink-0">
+                                <div class="space-y-1">
+                                    <span class="text-xs font-bold text-white block">2.3 Ruang Target Logis Menuju SD 0</span>
+                                    <p class="text-[11px] text-slate-300 leading-relaxed">Tersedia ruang pantulan menuju ekuilibrium (<strong>SD 0</strong>) minimal <strong>RR 1:1</strong> (atau target pendek $20–$25 jika Searah Tren di ±1 SD).</p>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-800/80 text-[11px] font-mono text-slate-400 flex justify-between">
+                    <span>Profit Factor LS (55 Trade):</span>
+                    <span class="text-emerald-400 font-bold">6,00 (WR 85,71%)</span>
+                </div>
+            </div>
+
+            <!-- GERBANG 3 -->
+            <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                        <div>
+                            <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400 font-bold">GERBANG 3</span>
+                            <h3 class="text-base font-bold text-white mt-1">Validasi Candle Close &amp; Ketahanan</h3>
+                        </div>
+                        <span id="stage3Badge" class="text-xs font-mono font-bold text-slate-400">0/3</span>
+                    </div>
+
+                    <div class="space-y-3">
+                        <label class="check-card block p-3.5 rounded-xl bg-slate-900/75 border border-slate-800 cursor-pointer select-none">
+                            <div class="flex items-start gap-3">
+                                <input type="checkbox" onchange="evaluateProtocol()" class="pf-check stage-3 mt-0.5 w-4 h-4 rounded accent-emerald-500 shrink-0">
+                                <div class="space-y-1">
+                                    <span class="text-xs font-bold text-white block">3.1 Candle Sudah CLOSE Penuh (Timer 00:00)</span>
+                                    <p class="text-[11px] text-slate-300 leading-relaxed">Lilin konfirmasi sudah berganti/tutup sempurna — bukan warna hijau/merah sementara saat <em>running candle</em> (pelajaran Trade #54).</p>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="check-card block p-3.5 rounded-xl bg-slate-900/75 border border-slate-800 cursor-pointer select-none">
+                            <div class="flex items-start gap-3">
+                                <input type="checkbox" onchange="evaluateProtocol()" class="pf-check stage-3 mt-0.5 w-4 h-4 rounded accent-emerald-500 shrink-0">
+                                <div class="space-y-1">
+                                    <span class="text-xs font-bold text-white block">3.2 Bebas Memaksa Trade &amp; Siap No-Trade</span>
+                                    <p class="text-[11px] text-slate-300 leading-relaxed">Saya masuk karena setup sempurna, bukan karena memaksa harus trade hari ini atau balas dendam (<em>No Trade = Kemenangan Disiplin</em>).</p>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="check-card block p-3.5 rounded-xl bg-slate-900/75 border border-slate-800 cursor-pointer select-none">
+                            <div class="flex items-start gap-3">
+                                <input type="checkbox" onchange="evaluateProtocol()" class="pf-check stage-3 mt-0.5 w-4 h-4 rounded accent-emerald-500 shrink-0">
+                                <div class="space-y-1">
+                                    <span class="text-xs font-bold text-cyan-400 block">3.3 Lot Terkunci Sesuai Kalkulator Risiko</span>
+                                    <p id="check33DynamicText" class="text-[11px] text-slate-300 leading-relaxed">Lot sudah disalin dari Kalkulator Lot di atas (<strong>$25 Shield</strong>), hanya 1 posisi tunggal, jauh di bawah batas Daily DD -$150.</p>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-800/80 text-[11px] font-mono text-slate-400 flex justify-between">
+                    <span>Batas Aman Harian:</span>
+                    <span class="text-cyan-400 font-bold">Max -$50 (Daily DD -$150)</span>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- SECTION 5: SOP 8 (3 FINAL QUESTIONS + MANDATORY JOURNAL THESIS) -->
+        <section class="glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-4">
+                <div>
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-semibold">SOP 8 • TIGA PERTANYAAN TERAKHIR (10 DETIK) &amp; JURNAL WAJIB</span>
+                    <h2 class="text-base sm:text-lg font-bold text-white mt-0.5">Konfirmasi Kejujuran Eksekusi &amp; Penulisan Tesis Lembar 'Note'</h2>
+                </div>
+                <span id="stage4Badge" class="text-xs font-mono font-bold text-slate-400">0/3 Terverifikasi</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-5 space-y-3">
+                    <label class="check-card block p-3.5 rounded-xl bg-slate-900/75 border border-slate-800 cursor-pointer select-none">
+                        <div class="flex items-start gap-3">
+                            <input type="checkbox" onchange="evaluateProtocol()" class="pf-check stage-4 mt-0.5 w-4 h-4 rounded accent-amber-500 shrink-0">
+                            <span class="text-xs text-slate-200 leading-relaxed">
+                                <strong class="text-white block">Pertanyaan 1 (Validasi LS Close):</strong>
+                                Apakah benar-benar ada <strong>Liquidity Sweep (LS)</strong> yang lilinnya sudah <em>close</em>? <em>(Jika ragu = BATALKAN)</em>
+                            </span>
+                        </div>
+                    </label>
+
+                    <label class="check-card block p-3.5 rounded-xl bg-slate-900/75 border border-slate-800 cursor-pointer select-none">
+                        <div class="flex items-start gap-3">
+                            <input type="checkbox" onchange="evaluateProtocol()" class="pf-check stage-4 mt-0.5 w-4 h-4 rounded accent-amber-500 shrink-0">
+                            <span class="text-xs text-slate-200 leading-relaxed">
+                                <strong class="text-white block">Pertanyaan 2 (Validasi SD &amp; Kesabaran):</strong>
+                                Jika Counter-Trend, apakah harga benar-benar sudah di <strong>-2 SD / +2 SD</strong> dan bukan dorongan impulsif?
+                            </span>
+                        </div>
+                    </label>
+
+                    <label class="check-card block p-3.5 rounded-xl bg-slate-900/75 border border-slate-800 cursor-pointer select-none">
+                        <div class="flex items-start gap-3">
+                            <input type="checkbox" id="chkJournalWritten" onchange="handleManualJournalCheck()" class="pf-check stage-4 mt-0.5 w-4 h-4 rounded accent-amber-500 shrink-0">
+                            <span class="text-xs text-slate-200 leading-relaxed">
+                                <strong class="text-white block">Pertanyaan 3 (Wajib Tulis Jurnal Dulu):</strong>
+                                Saya sudah menulis minimal 20 karakter alasan <strong>Makro + Teknikal (LS &amp; SD)</strong> di kotak sebelah kanan sebelum klik order.
+                            </span>
+                        </div>
+                    </label>
+                </div>
+
+                <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col justify-between space-y-3">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="journalThesisInput" class="text-xs font-mono uppercase text-amber-400 font-bold">Generator Catatan Jurnal Funding Pips (Lembar 'Note')</label>
+                            <button type="button" onclick="fillTemplateThesis()" class="text-[11px] font-mono text-cyan-400 hover:text-cyan-300 underline">
+                                + Isi Template Otomatis
+                            </button>
+                        </div>
+                        <textarea id="journalThesisInput" rows="4" oninput="handleThesisInput()" placeholder="Contoh: [FP Pro $5K | PHASE1 | Searah Tren | -2 SD | Risk $25 | 0.04 Lot | SL $6] Sesi New York | KP Bull + Entry Buy (Skor 2, bebas NEWS): Harga menyapu likuiditas di -2 SD dan candle LS sudah close sempurna dengan target mean reversion ke SD 0..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-400 leading-relaxed"></textarea>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <span id="charCountInfo" class="text-[11px] font-mono text-amber-400">Minimal 20 karakter (0/20 karakter)</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="copySheetRowTsv()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-semibold border border-slate-700 transition flex items-center gap-1.5" title="Salin baris untuk ditempel langsung ke lembar Data Trading">
+                                <span id="copyRowBtnText">Salin Baris Data Trading</span>
+                            </button>
+                            <button type="button" onclick="copyJournalNote()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition flex items-center gap-1.5">
+                                <span id="copyBtnText">Salin Catatan Note</span>
+                            </button>
+                            <button type="button" onclick="logVerifiedTrade()" id="btnLogTrade" disabled class="px-4 py-2 rounded-xl bg-emerald-600/30 text-emerald-300/50 border border-emerald-500/20 text-xs font-bold transition cursor-not-allowed">
+                                Simpan &amp; Kirim ke Google Sheets
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 6: MASTER VERDICT BANNER -->
+        <section id="masterVerdictBox" class="p-6 rounded-2xl bg-rose-950/35 border-2 border-rose-500/50 transition-all duration-300">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-1.5">
+                    <div class="flex items-center gap-2">
+                        <span id="verdictDot" class="w-3 h-3 rounded-full bg-rose-500 animate-pulse"></span>
+                        <span id="verdictLabel" class="text-xs font-mono uppercase tracking-wider font-extrabold text-rose-400">KEPUTUSAN PROTOKOL FUNDING PIPS PRO</span>
+                    </div>
+                    <h2 id="verdictTitle" class="text-xl sm:text-2xl font-extrabold text-white">DILARANG KLIK ORDER — SYARAT BELUM LENGKAP</h2>
+                    <p id="verdictSubtext" class="text-xs sm:text-sm text-slate-300">Lengkapi seluruh 12 poin verifikasi (Gerbang 1–3 &amp; SOP 8) serta pastikan bebas pelanggaran Hard Banned List.</p>
+                </div>
+
+                <div class="flex flex-col items-start md:items-end gap-1.5 shrink-0">
+                    <div id="verdictPill" class="px-5 py-3 rounded-2xl font-mono font-extrabold text-base sm:text-lg bg-rose-500/20 text-rose-300 border border-rose-500/40 tracking-tight">
+                        NO TRADE (0/12)
+                    </div>
+                    <span id="verdictEvText" class="text-[11px] font-mono text-slate-300">Expected Value Setup LS: +$17,85 / Trade</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 7: SESSION PRE-FLIGHT LOG -->
+        <section class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">RIWAYAT VERIFIKASI FUNDING PIPS</span>
+                    <h3 class="text-sm sm:text-base font-bold text-white">Log Pre-Flight Sesi Berjalan (Tersimpan di Browser)</h3>
+                </div>
+                <button type="button" id="clearLogsBtn" onclick="clearSessionLogs()" class="text-xs font-mono text-slate-400 hover:text-rose-400 transition">Hapus Riwayat</button>
+            </div>
+
+            <div id="sessionLogContainer" class="space-y-2.5 text-xs"></div>
+        </section>
+
+    </main>
+
+    <!-- NON-BLOCKING TOAST NOTIFICATION -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl border text-xs font-mono shadow-2xl"></div>
+
+    <script>
+        /* =====================================================================
+           GLOBAL STATE & 55-TRADE HISTORICAL AUDIT LOOKUP (Google Drive Verified)
+           ===================================================================== */
+        let currentAllowedRiskUsd = 25;
+        let currentCalculatedLot = 0.04;
+        let toastTimer = null;
+        let clearLogsArmed = false;
+        let clearLogsResetTimer = null;
+
+        // Data terkalibrasi penuh dari Trading Jurnal (Trade #1 s/d #55)
+        const setupStatsLookup = {
+            'Bull_Buy_LS': {
+                wr: '100,0%',
+                detail: '11 TP / 0 SL • Setup A+ Searah Tren Terbaik',
+                badgeClass: 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35'
+            },
+            'Bull_Sell_LS': {
+                wr: '83,3%',
+                detail: '10 TP / 2 SL • Counter-Trend Kuat Wajib +2 SD',
+                badgeClass: 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/35'
+            },
+            'Bear_Buy_LS': {
+                wr: '80,0%',
+                detail: '4 TP / 1 SL • Counter-Trend Wajib -2 SD & LS Close',
+                badgeClass: 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35'
+            },
+            'Bear_Sell_LS': {
+                wr: '71,4%',
+                detail: '5 TP / 2 SL • Trend-Following di Area +SD',
+                badgeClass: 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35'
+            }
+        };
+
+        /* =====================================================================
+           UTILITY: TOAST & CLIPBOARD SAFE HELPER
+           ===================================================================== */
+        function showToast(message, tone = 'info') {
+            const toast = document.getElementById('toastContainer');
+            if (!toast) return;
+            const styles = {
+                info: 'bg-slate-900/95 border-blue-500/50 text-blue-200',
+                success: 'bg-emerald-950/95 border-emerald-400/60 text-emerald-200',
+                warn: 'bg-amber-950/95 border-amber-400/60 text-amber-200',
+                error: 'bg-rose-950/95 border-rose-500/60 text-rose-200'
+            };
+            toast.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl border text-xs font-mono shadow-2xl ${styles[tone] || styles.info}`;
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+        }
+
+        async function copyTextSafe(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                } catch (_) {
+                    // Fallback below
+                }
+            }
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            temp.style.position = 'fixed';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.focus();
+            temp.select();
+            let ok = false;
+            try {
+                ok = document.execCommand('copy');
+            } catch (_) {
+                ok = false;
+            } finally {
+                document.body.removeChild(temp);
+            }
+            return ok;
+        }
+
+        function getNextTradeNumber() {
+            const parsed = parseInt(localStorage.getItem('xau_next_trade_no') || '56', 10);
+            return (!isNaN(parsed) && parsed >= 56) ? parsed : 56;
+        }
+
+        function updateNextTradeBadge() {
+            const el = document.getElementById('nextTradeBadgeNo');
+            if (el) el.textContent = String(getNextTradeNumber());
+        }
+
+        /* =====================================================================
+           DIRECTION & STANDARD DEVIATION HELPERS
+           ===================================================================== */
+        function getDerivedSetup() {
+            const cond = document.getElementById('paramMarketCond').value; // 'Bull' | 'Bear'
+            const mode = document.getElementById('paramTradeMode').value;  // 'Searah' | 'Counter'
+            let entry = 'Buy';
+            if (cond === 'Bull' && mode === 'Searah') entry = 'Buy';
+            else if (cond === 'Bear' && mode === 'Searah') entry = 'Sell';
+            else if (cond === 'Bull' && mode === 'Counter') entry = 'Sell';
+            else if (cond === 'Bear' && mode === 'Counter') entry = 'Buy';
+
+            return {
+                cond,
+                mode,
+                entry,
+                alignKey: `${cond}_${entry}`,
+                isCounterTrend: mode === 'Counter',
+                isBuy: entry === 'Buy',
+                isSell: entry === 'Sell'
+            };
+        }
+
+        // Saat user mengubah Kondisi Pasar atau Mode (Searah/Counter), arahkan default SD ke sisi yang sesuai bila user sebelumnya di sisi berlawanan
+        function onDirectionControlChange() {
+            const setup = getDerivedSetup();
+            const sdSelect = document.getElementById('paramSd');
+            const currentSd = parseFloat(sdSelect.value);
+
+            // Bantu arahkan SD ke sisi logis agar pengalaman cepat & intuitif:
+            // Buy -> sisi negatif (-2), Sell -> sisi positif (+2)
+            if (setup.isBuy && currentSd >= 0) {
+                sdSelect.value = '-2';
+            } else if (setup.isSell && currentSd <= 0) {
+                sdSelect.value = '2';
+            }
+            // Jika Counter-Trend, langsung sarankan ekstrem ±2 SD
+            if (setup.isCounterTrend && Math.abs(parseFloat(sdSelect.value)) < 2) {
+                sdSelect.value = setup.isBuy ? '-2' : '2';
+            }
+
+            syncSdButtonsAndEvaluate();
+        }
+
+        function selectSdLevel(valStr) {
+            document.getElementById('paramSd').value = valStr;
+            syncSdButtonsAndEvaluate();
+        }
+
+        function syncSdButtonsAndEvaluate() {
+            evaluateProtocol();
+        }
+
+        function paintSdButtons(sdVal, isCounterTrend, isSdConflict) {
+            document.querySelectorAll('.sd-btn').forEach(btn => {
+                const btnVal = parseFloat(btn.getAttribute('data-sd'));
+                btn.className = 'sd-btn py-2 rounded-lg bg-slate-950 border border-slate-700 text-[11px] font-mono font-bold text-slate-300 hover:border-cyan-400';
+
+                if (btnVal === sdVal) {
+                    if (sdVal === 0 || isSdConflict || (isCounterTrend && Math.abs(sdVal) < 2)) {
+                        btn.classList.add('sd-btn-active-bad');
+                    } else if (Math.abs(sdVal) === 2) {
+                        btn.classList.add('sd-btn-active-good');
+                    } else {
+                        btn.classList.add('sd-btn-active-warn');
+                    }
+                }
+            });
+        }
+
+        /* =====================================================================
+           THESIS & SOP 8 LOCKING
+           ===================================================================== */
+        function handleManualJournalCheck() {
+            const input = document.getElementById('journalThesisInput');
+            const chk = document.getElementById('chkJournalWritten');
+            const text = input.value.trim();
+
+            if (chk.checked && text.length < 20) {
+                chk.checked = false;
+                input.focus();
+                showToast('SOP 8: Tulis minimal 20 karakter alasan dulu (atau klik "+ Isi Template Otomatis").', 'warn');
+            }
+            evaluateProtocol();
+        }
+
+        function handleThesisInput() {
+            const text = document.getElementById('journalThesisInput').value.trim();
+            const charInfo = document.getElementById('charCountInfo');
+            const chkWritten = document.getElementById('chkJournalWritten');
+
+            if (text.length >= 20) {
+                charInfo.textContent = `✓ Panjang catatan valid (${text.length} karakter)`;
+                charInfo.className = 'text-[11px] font-mono text-emerald-400';
+                chkWritten.checked = true;
+            } else {
+                charInfo.textContent = `Minimal 20 karakter (${text.length}/20 karakter)`;
+                charInfo.className = 'text-[11px] font-mono text-amber-400';
+                chkWritten.checked = false;
+            }
+            evaluateProtocol();
+        }
+
+        function fillTemplateThesis() {
+            const phase = document.getElementById('fpPhaseSelect').value.toUpperCase();
+            const session = document.getElementById('paramSession').value;
+            const setup = getDerivedSetup();
+            const sdVal = parseFloat(document.getElementById('paramSd').value);
+            const sdLabel = sdVal > 0 ? `+${sdVal} SD` : (sdVal < 0 ? `${sdVal} SD` : 'SD 0');
+            const modeLabel = setup.isCounterTrend ? 'Counter-Trend' : 'Searah Tren';
+            const score = document.getElementById('paramScore').value;
+            const geo = document.getElementById('paramGeo').value;
+            const tech = document.getElementById('paramTech').value;
+            const slDist = document.getElementById('slDistanceInput').value || '6';
+            const geoLabel = geo === 'Nothing' ? 'kondisi pasar normal' : geo === 'NEWS_WAIT' ? 'pasca rilis NEWS (>30m)' : geo;
+
+            const template = `[FP Pro $5K | ${phase} | ${modeLabel} | ${sdLabel} | Risk $${currentAllowedRiskUsd} | ${currentCalculatedLot.toFixed(2)} Lot | SL $${slDist}] Sesi ${session} | KP ${setup.cond} + Entry ${setup.entry} (Skor Makro ${score}, ${geoLabel}): Harga berada di area ${sdLabel} dan membentuk konfirmasi ${tech} (Liquidity Sweep) yang candle-nya sudah close sempurna, didukung arah US10Y/DXY dengan target mean reversion menuju SD 0.`;
+            document.getElementById('journalThesisInput').value = template;
+            handleThesisInput();
+        }
+
+        /* =====================================================================
+           XAU/USD LOT CALCULATOR
+           ===================================================================== */
+        function setSlPreset(val) {
+            document.getElementById('slDistanceInput').value = val;
+            evaluateProtocol();
+        }
+
+        function calculateXauLot() {
+            const slInput = parseFloat(document.getElementById('slDistanceInput').value);
+            const slDist = (!isNaN(slInput) && slInput >= 1) ? slInput : 6;
+            const pips = Math.round(slDist * 10);
+            const points = Math.round(slDist * 100);
+            document.getElementById('slPipsEquivalent').textContent = `= ${pips} Pips / ${points} Points`;
+
+            const lotOut = document.getElementById('calcLotOutput');
+            const actualRiskOut = document.getElementById('calcActualRiskText');
+            const tpDistOut = document.getElementById('calcTpDistanceText');
+            const tpDollarOut = document.getElementById('calcTpDollarText');
+            const dailyRoundsOut = document.getElementById('calcDailyRounds');
+
+            if (currentAllowedRiskUsd <= 0) {
+                currentCalculatedLot = 0;
+                lotOut.textContent = '0.00';
+                lotOut.className = 'text-xl sm:text-2xl font-mono font-extrabold text-rose-400 block mt-0.5';
+                actualRiskOut.textContent = 'LOCKOUT ($0)';
+                tpDistOut.textContent = '-';
+                tpDollarOut.textContent = 'WAJIB BERHENTI';
+                dailyRoundsOut.textContent = '0x';
+                return;
+            }
+
+            // XAU/USD 100 oz: 1.00 lot = $100 per $1 move
+            const rawLot = currentAllowedRiskUsd / (slDist * 100);
+            const flooredLot = Math.floor(rawLot * 100) / 100;
+            currentCalculatedLot = flooredLot;
+
+            const actualRisk = flooredLot * slDist * 100;
+            const tp1Dist = slDist;
+            const tp15Dist = slDist * 1.5;
+            const tp1Usd = actualRisk;
+            const tp15Usd = actualRisk * 1.5;
+
+            if (flooredLot < 0.01) {
+                lotOut.textContent = '< 0.01';
+                lotOut.className = 'text-xl sm:text-2xl font-mono font-extrabold text-rose-400 block mt-0.5';
+                actualRiskOut.textContent = 'SL Terlalu Lebar!';
+                tpDistOut.textContent = '-';
+                tpDollarOut.textContent = 'Perkecil Jarak SL';
+                dailyRoundsOut.textContent = '-';
+                return;
+            }
+
+            const rounds = Math.floor(150 / Math.max(1, actualRisk));
+            lotOut.textContent = flooredLot.toFixed(2);
+            lotOut.className = 'text-xl sm:text-2xl font-mono font-extrabold text-white block mt-0.5';
+            actualRiskOut.textContent = `Risiko Riil: $${actualRisk.toFixed(2)}`;
+            tpDistOut.textContent = `$${tp1Dist.toFixed(1)} / $${tp15Dist.toFixed(1)}`;
+            tpDollarOut.textContent = `+$${tp1Usd.toFixed(0)} / +$${tp15Usd.toFixed(0)}`;
+            dailyRoundsOut.textContent = `${rounds}x SL`;
+        }
+
+        /* =====================================================================
+           MASTER PROTOCOL EVALUATOR (100% SELF-CONTAINED & ERROR-PROTECTED)
+           ===================================================================== */
+        function evaluateProtocol() {
+            try {
+                // 1. Update visual state of all 12 checkbox cards
+                document.querySelectorAll('.pf-check').forEach(chk => {
+                    const card = chk.closest('.check-card');
+                    if (card) {
+                        if (chk.checked) card.classList.add('checked-state');
+                        else card.classList.remove('checked-state');
+                    }
+                });
+
+                // 2. Read all parameters
+                const fpPhase = document.getElementById('fpPhaseSelect').value;
+                const riskMode = document.getElementById('riskModeSelect').value;
+                const dailyStatus = document.getElementById('dailyStatusSelect').value;
+                const streakStatus = document.getElementById('streakStatusSelect').value;
+                const session = document.getElementById('paramSession').value;
+                const setup = getDerivedSetup();
+                const sdVal = parseFloat(document.getElementById('paramSd').value);
+                const sdLabel = sdVal > 0 ? `+${sdVal} SD` : (sdVal < 0 ? `${sdVal} SD` : 'SD 0');
+                const score = document.getElementById('paramScore').value;
+                const geo = document.getElementById('paramGeo').value;
+                const tech = document.getElementById('paramTech').value;
+                const thesisText = document.getElementById('journalThesisInput').value.trim();
+
+                // Persist user phase & risk preferences
+                localStorage.setItem('xau_fp_phase', fpPhase);
+                localStorage.setItem('xau_fp_risk_mode', riskMode);
+
+                // Sync header & phase pill
+                const headerBadge = document.getElementById('headerAccountBadge');
+                const phaseTargetPill = document.getElementById('phaseTargetPill');
+                if (fpPhase === 'master') {
+                    headerBadge.textContent = 'FUNDING PIPS MASTER LIVE $5K • 3%/6%';
+                    phaseTargetPill.innerHTML = 'Mode: <strong>Master Funded (Payout 80%–100%)</strong>';
+                } else if (fpPhase === 'phase2') {
+                    headerBadge.textContent = 'FUNDING PIPS PRO $5K • PHASE 2 (6%)';
+                    phaseTargetPill.innerHTML = 'Target P2: <strong>+$300 (6%)</strong>';
+                } else {
+                    headerBadge.textContent = 'FUNDING PIPS PRO $5K • PHASE 1 (6%)';
+                    phaseTargetPill.innerHTML = 'Target P1: <strong>+$300 (6%)</strong>';
+                }
+
+                // 3. Derived Entry Badge & Direction/SD Conflict Check
+                const isSdConflict = (setup.isBuy && sdVal > 0) || (setup.isSell && sdVal < 0);
+                paintSdButtons(sdVal, setup.isCounterTrend, isSdConflict);
+
+                const derivedBadge = document.getElementById('derivedEntryBadge');
+                derivedBadge.textContent = `${setup.entry.toUpperCase()} (${setup.cond} + ${setup.entry})`;
+                derivedBadge.className = setup.isBuy
+                    ? 'px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-extrabold'
+                    : 'px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-extrabold';
+
+                const trendBadge = document.getElementById('trendDirectionBadge');
+                if (setup.isCounterTrend) {
+                    trendBadge.textContent = `COUNTER-TREND • ${setup.entry.toUpperCase()} (${sdLabel})`;
+                    trendBadge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+                } else {
+                    trendBadge.textContent = `SEARAH TREN • ${setup.entry.toUpperCase()} (${sdLabel})`;
+                    trendBadge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
+                }
+
+                const sdHint = document.getElementById('sdHint');
+                if (sdVal === 0) {
+                    sdHint.textContent = '✕ SD 0 (Mid-Range): Zona Whipsaw Ritel — DILARANG ENTRY!';
+                    sdHint.className = 'text-[10px] text-rose-400 font-bold leading-tight';
+                } else if (isSdConflict) {
+                    sdHint.textContent = setup.isBuy
+                        ? `✕ Konflik Arah: Tidak boleh BUY di area atas (${sdLabel}). Buy hanya valid di -SD (-1 s/d -2 SD).`
+                        : `✕ Konflik Arah: Tidak boleh SELL di area bawah (${sdLabel}). Sell hanya valid di +SD (+1 s/d +2 SD).`;
+                    sdHint.className = 'text-[10px] text-rose-400 font-bold leading-tight';
+                } else if (setup.isCounterTrend && Math.abs(sdVal) < 2) {
+                    sdHint.textContent = `✕ Counter-Trend di ${sdLabel} DILARANG! Wajib tunggu ekstrem ${setup.isBuy ? '-2 SD' : '+2 SD'} (Pelajaran Trade #55).`;
+                    sdHint.className = 'text-[10px] text-rose-400 font-bold leading-tight';
+                } else if (Math.abs(sdVal) === 2) {
+                    sdHint.textContent = `✓ ${sdLabel}: Ekstrem Ideal (${setup.isCounterTrend ? 'Counter-Trend' : 'Searah Tren'}) — Probabilitas Mean Reversion Tertinggi ke SD 0.`;
+                    sdHint.className = 'text-[10px] text-emerald-400 font-semibold leading-tight';
+                } else {
+                    sdHint.textContent = `⚠ Searah Tren di ${sdLabel}: Jarak ke SD 0 lebih pendek — sesuaikan target realistis ($20–$25 seperti Trade #53).`;
+                    sdHint.className = 'text-[10px] text-amber-300 font-semibold leading-tight';
+                }
+
+                // 4. Risk Allocation Engine
+                const isGradeAPlus = tech === 'LS' && !setup.isCounterTrend && Math.abs(sdVal) === 2 && !isSdConflict && (
+                    (setup.alignKey === 'Bull_Buy' && (score === '2' || score === '1')) ||
+                    (setup.alignKey === 'Bear_Sell' && score === '1')
+                );
+
+                const riskCard = document.getElementById('riskAllocationCard');
+                const allowedRiskText = document.getElementById('allowedRiskText');
+                const allowedTargetText = document.getElementById('allowedTargetText');
+                const targetRBadge = document.getElementById('targetRNeededBadge');
+                const contextBanner = document.getElementById('contextWarningBanner');
+
+                let riskLabelShort = '$25 Shield';
+                const contextNotes = [];
+
+                if (streakStatus === 'lockout_2sl' || dailyStatus === 'trade1_tp' || dailyStatus === 'max_reached') {
+                    currentAllowedRiskUsd = 0;
+                    riskLabelShort = '$0 LOCKOUT';
+                    riskCard.className = 'bg-rose-950/35 border border-rose-500/45 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+                    allowedRiskText.textContent = '0,00% ($0) [LOCKOUT AKTIF]';
+                    allowedTargetText.textContent = 'WAJIB BERHENTI TRADING';
+                    targetRBadge.textContent = 'Tutup Platform & Istirahat';
+                } else if (streakStatus === 'recovery' || riskMode === 'rec15') {
+                    currentAllowedRiskUsd = 15;
+                    riskLabelShort = '$15 Pemulihan';
+                    riskCard.className = 'bg-amber-950/30 border border-amber-500/40 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+                    allowedRiskText.textContent = '0,30% ($15) [MODE PEMULIHAN]';
+                    allowedTargetText.textContent = 'TP 1:1 +$15 | 1:1,5 +$22,5';
+                    targetRBadge.textContent = fpPhase === 'master' ? 'Pulihkan Ritme (0.02 Lot)' : 'Target $300 = 20x Win Pemulihan';
+                    contextNotes.push('<strong>Mode Pemulihan Aktif ($15):</strong> Gunakan lot terkecil (0.02 Lot) sampai meraih 1x TP bersih pasca 2x SL sebelum kembali ke risiko normal $25.');
+                } else if (streakStatus === 'anxious') {
+                    currentAllowedRiskUsd = 20;
+                    riskLabelShort = '$20 Anti-Cemas';
+                    riskCard.className = 'bg-blue-950/30 border border-blue-500/40 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+                    allowedRiskText.textContent = '0,40% ($20) [MODE TENANG / ANTI-CEMAS]';
+                    allowedTargetText.textContent = 'TP 1:1 +$20 | 1:1,5 +$30';
+                    targetRBadge.textContent = fpPhase === 'master' ? 'Toleransi 15x SL ke Max DD' : 'Target $300 = Butuh +15R Bersih';
+                    contextNotes.push('<strong>Mode Anti-Deg-degan ($20):</strong> Risiko diturunkan ke 0,40% agar jantung lebih tenang dengan 15 peluru ketahanan.');
+                } else if (riskMode === 'a_plus30' && isGradeAPlus) {
+                    currentAllowedRiskUsd = 30;
+                    riskLabelShort = '$30 Grade A+';
+                    riskCard.className = 'bg-emerald-950/30 border border-emerald-400/45 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+                    allowedRiskText.textContent = '0,60% ($30) [GRADE A+ ±2 SD]';
+                    allowedTargetText.textContent = 'TP 1:1 +$30 | 1:1,5 +$45';
+                    targetRBadge.textContent = fpPhase === 'master' ? 'Toleransi 10x SL ke Max DD' : 'Target $300 = Butuh +10R Bersih';
+                } else {
+                    currentAllowedRiskUsd = 25;
+                    riskLabelShort = '$25 Shield';
+                    riskCard.className = 'bg-blue-950/25 border border-blue-500/35 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+                    allowedRiskText.textContent = '0,50% ($25) [12-BULLET SHIELD]';
+                    allowedTargetText.textContent = 'TP 1:1 +$25 | 1:1,5 +$37,5';
+                    targetRBadge.textContent = fpPhase === 'master' ? 'Toleransi 12x SL ke Max DD' : 'Target $300 = Butuh +12R Bersih';
+                    if (riskMode === 'a_plus30' && !isGradeAPlus) {
+                        contextNotes.push('<strong>Auto-Downgrade ke $25:</strong> Opsi $30 hanya terbuka untuk Setup A+ (Searah Tren + Skor 1/2 + Ekstrem ±2 SD + LS). Risiko otomatis diamankan di $25.');
+                    }
+                }
+
+                if (streakStatus === 'winstreak') {
+                    contextNotes.push('<strong>⚠ WASPADA EUFORIA WIN STREAK:</strong> Ingat tragedi Trade #42–#44 & #54–#55! Setelah menang beruntun, jangan pernah melonggarkan syarat LS atau ±2 SD.');
+                }
+                if (!setup.isCounterTrend && !isSdConflict && Math.abs(sdVal) === 1) {
+                    contextNotes.push('<strong>Info Searah Tren di ±1 SD:</strong> Jarak pantulan menuju SD 0 lebih sempit. Sesuaikan target TP realistis ($20–$25) seperti eksekusi sukses Trade #53 (7 Des).');
+                }
+
+                if (contextNotes.length > 0) {
+                    contextBanner.innerHTML = contextNotes.map(n => `<div>${n}</div>`).join('');
+                    contextBanner.classList.remove('hidden');
+                } else {
+                    contextBanner.classList.add('hidden');
+                    contextBanner.innerHTML = '';
+                }
+
+                document.getElementById('check33DynamicText').innerHTML = `Lot sudah disalin dari Kalkulator Lot di atas (<strong>${riskLabelShort}</strong>), hanya 1 posisi tunggal, jauh di bawah batas Daily DD -$150.`;
+
+                // 5. Update XAU/USD Lot Calculator
+                calculateXauLot();
+
+                // 6. Update Alignment Hint, Checklist 2.1 Dynamic Text & 55-Trade Stats Badge
+                const alignHint = document.getElementById('alignmentHint');
+                const check21Text = document.getElementById('check21DynamicText');
+                if (setup.alignKey === 'Bull_Buy') {
+                    alignHint.textContent = 'Searah Tren: Bull+Buy+LS = 100% WR (11 TP, 0 SL)';
+                    alignHint.className = 'text-[10px] text-emerald-400 leading-tight';
+                    check21Text.innerHTML = 'Transaksi <strong>Searah Tren (Bull + Buy)</strong>. Cari penyapuan bawah di area <strong>-1 SD s/d -2 SD</strong> (dilarang beli di atas SD 0).';
+                } else if (setup.alignKey === 'Bear_Sell') {
+                    alignHint.textContent = 'Searah Tren: Bear+Sell+LS = 71,4% WR (5 TP, 2 SL)';
+                    alignHint.className = 'text-[10px] text-emerald-400 leading-tight';
+                    check21Text.innerHTML = 'Transaksi <strong>Searah Tren (Bear + Sell)</strong>. Cari penyapuan atas di area <strong>+1 SD s/d +2 SD</strong> (dilarang jual di bawah SD 0).';
+                } else if (setup.alignKey === 'Bull_Sell') {
+                    alignHint.textContent = 'Counter-Trend: WAJIB +2 SD + LS Close (WR 83,3%)';
+                    alignHint.className = 'text-[10px] text-amber-400 font-semibold leading-tight';
+                    check21Text.innerHTML = '<span class="text-amber-300 font-semibold">COUNTER-TREND SELL:</span> Wajib memenuhi 3 syarat: (1) Harga sudah di <strong>+2 SD</strong>, (2) Konfirmasi LS sudah <em>close</em>, dan (3) Didukung arah US10Y/DXY.';
+                } else {
+                    alignHint.textContent = 'Counter-Trend: WAJIB -2 SD + LS Close (WR 80,0%)';
+                    alignHint.className = 'text-[10px] text-amber-400 font-semibold leading-tight';
+                    check21Text.innerHTML = '<span class="text-amber-300 font-semibold">COUNTER-TREND BUY:</span> Wajib memenuhi 3 syarat: (1) Harga sudah di <strong>-2 SD</strong>, (2) Konfirmasi LS sudah <em>close</em> (anti Trade #54), dan (3) Bebas NEWS/WAR.';
+                }
+
+                const expBadge = document.getElementById('setupExpectancyBadge');
+                const lookupKey = `${setup.alignKey}_${tech}`;
+                if (tech === 'NOTHING') {
+                    expBadge.textContent = '55-Trade NOTHING: 0,0% (0 TP / 11 SL • Bencana!)';
+                    expBadge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+                } else if (tech === 'MSS') {
+                    expBadge.textContent = '55-Trade MSS: 44,4% (4 TP / 5 SL • PF 0,80)';
+                    expBadge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+                } else if (setupStatsLookup[lookupKey]) {
+                    const st = setupStatsLookup[lookupKey];
+                    expBadge.textContent = `${setup.cond}+${setup.entry}+LS: WR ${st.wr} (${st.detail})`;
+                    expBadge.className = st.badgeClass;
+                }
+
+                // 7. Hard Banned Violations Scanner
+                const violations = [];
+                if (dailyStatus === 'trade1_tp') {
+                    violations.push('SOP 7 (Lock the Green Day): Transaksi pertama hari ini sudah TP. Wajib berhenti trading hari ini untuk mengamankan profit.');
+                }
+                if (dailyStatus === 'max_reached') {
+                    violations.push('SOP 7 (Kuota Harian): Anda sudah mencapai batas maksimal 2 transaksi hari ini. Tutup platform untuk melindungi Daily DD 3% (-$150).');
+                }
+                if (streakStatus === 'lockout_2sl') {
+                    violations.push('SOP 7 (Circuit Breaker 2x SL): Anda baru saja terkena 2x SL beruntun. Wajib libur 24 jam penuh untuk melindungi lantai statis $4.700!');
+                }
+                if (session === 'Asia') {
+                    violations.push('SOP 1 & BANNED #5 (Sesi Asia): Dilarang transaksi di Sesi Asia (Trade #1: SL). Wajib tunggu Sesi New York.');
+                }
+                if (tech === 'NOTHING') {
+                    violations.push('SOP 2 & BANNED #1 (Entry NOTHING): Masuk tanpa konfirmasi LS memiliki Win Rate 0,00% (0 TP / 11 SL termasuk Trade #54 & #55).');
+                }
+                if (tech === 'MSS') {
+                    violations.push('SOP 2 & BANNED #2 (Entry MSS Murni): Masuk hanya mengandalkan MSS tanpa Liquidity Sweep memiliki Win Rate 44,4% ("MSS adalah bencana").');
+                }
+                if (setup.cond === 'Bear' && score === '3') {
+                    violations.push('SOP 2 & BANNED #3 (Bear + Skor Makro 3): Saat tren Bearish dan DXY vs US10Y divergen (Skor 3), Win Rate historis Anda hanya 11,11% (1 TP, 8 SL).');
+                }
+                if (setup.alignKey === 'Bear_Buy' && (geo === 'NEWS_WAIT' || geo === 'NEWS_NOW' || geo === 'WAR')) {
+                    violations.push('SOP 2 & BANNED #4 (Bear + Buy Saat NEWS/WAR): Dilarang menangkap pisau jatuh saat rilis berita atau eskalasi perang (Win Rate 0%).');
+                }
+                if (geo === 'NEWS_NOW') {
+                    violations.push('SOP 1 & BANNED #5 (Jendela FOMC / CPI / NEWS <30m): Dilarang masuk menjelang rilis berita besar (pelajaran Trade #55). Wajib tunggu >30 menit pasca rilis.');
+                }
+                if (sdVal === 0) {
+                    violations.push('SOP 4 (Lokasi SD 0 / Mid-Range): Dilarang membuka posisi di titik tengah SD 0 karena ruang target menuju rerata sudah habis.');
+                }
+                if (isSdConflict) {
+                    violations.push(
+                        setup.isBuy
+                            ? `Konflik Arah & Lokasi SD (${sdLabel}): Anda memilih BUY saat harga berada di atas SD 0 (${sdLabel}). Untuk BUY, wajib menunggu area bawah (-1 SD s/d -2 SD).`
+                            : `Konflik Arah & Lokasi SD (${sdLabel}): Anda memilih SELL saat harga berada di bawah SD 0 (${sdLabel}). Untuk SELL, wajib menunggu area atas (+1 SD s/d +2 SD).`
+                    );
+                }
+                if (setup.isCounterTrend && Math.abs(sdVal) < 2) {
+                    violations.push(`SOP 5 (Counter-Trend Prematur di ${sdLabel}): Sesuai hukum besi Anda (pelajaran Trade #55), Counter-Trend DILARANG KERAS sebelum harga menyentuh ekstrem ${setup.isBuy ? '-2 SD' : '+2 SD'}!`);
+                }
+                if (currentAllowedRiskUsd > 0 && currentCalculatedLot < 0.01) {
+                    violations.push('Kalkulator Lot: Jarak Stop Loss terlalu lebar untuk batas risiko saat ini (Lot < 0.01). Tunggu setup dengan SL lebih ketat.');
+                }
+
+                const banAlert = document.getElementById('hardBanAlert');
+                const banList = document.getElementById('hardBanList');
+                if (violations.length > 0) {
+                    banAlert.classList.remove('hidden');
+                    banList.innerHTML = violations.map(v => `<li>${v}</li>`).join('');
+                } else {
+                    banAlert.classList.add('hidden');
+                    banList.innerHTML = '';
+                }
+
+                // 8. Enforce SOP 8 Question 3 Integrity
+                const chkJournal = document.getElementById('chkJournalWritten');
+                if (thesisText.length < 20 && chkJournal.checked) {
+                    chkJournal.checked = false;
+                    const card = chkJournal.closest('.check-card');
+                    if (card) card.classList.remove('checked-state');
+                }
+
+                // 9. Count 12 Verification Checkboxes
+                const s1 = document.querySelectorAll('.stage-1:checked').length;
+                const s2 = document.querySelectorAll('.stage-2:checked').length;
+                const s3 = document.querySelectorAll('.stage-3:checked').length;
+                const s4 = document.querySelectorAll('.stage-4:checked').length;
+                const totalChecked = s1 + s2 + s3 + s4;
+                const totalBoxes = 12;
+
+                document.getElementById('stage1Badge').textContent = `${s1}/3`;
+                document.getElementById('stage1Badge').className = `text-xs font-mono font-bold ${s1 === 3 ? 'text-emerald-400' : 'text-slate-400'}`;
+
+                document.getElementById('stage2Badge').textContent = `${s2}/3`;
+                document.getElementById('stage2Badge').className = `text-xs font-mono font-bold ${s2 === 3 ? 'text-emerald-400' : 'text-slate-400'}`;
+
+                document.getElementById('stage3Badge').textContent = `${s3}/3`;
+                document.getElementById('stage3Badge').className = `text-xs font-mono font-bold ${s3 === 3 ? 'text-emerald-400' : 'text-slate-400'}`;
+
+                document.getElementById('stage4Badge').textContent = `${s4}/3 Terverifikasi`;
+                document.getElementById('stage4Badge').className = `text-xs font-mono font-bold ${s4 === 3 ? 'text-emerald-400' : 'text-slate-400'}`;
+
+                const pct = Math.round((totalChecked / totalBoxes) * 100);
+                const topScoreText = document.getElementById('topScoreText');
+                const topProgressBar = document.getElementById('topProgressBar');
+                topScoreText.textContent = `${totalChecked} / ${totalBoxes}`;
+
+                // 10. Render Master Execution Verdict
+                const verdictBox = document.getElementById('masterVerdictBox');
+                const verdictDot = document.getElementById('verdictDot');
+                const verdictLabel = document.getElementById('verdictLabel');
+                const verdictTitle = document.getElementById('verdictTitle');
+                const verdictSubtext = document.getElementById('verdictSubtext');
+                const verdictPill = document.getElementById('verdictPill');
+                const verdictEvText = document.getElementById('verdictEvText');
+                const btnLog = document.getElementById('btnLogTrade');
+
+                // EV berdasarkan data 55 trade: LS 30/35 = 85.71% WR
+                const grossEv = (0.8571 * currentAllowedRiskUsd) - (0.1429 * currentAllowedRiskUsd);
+                verdictEvText.textContent = currentAllowedRiskUsd > 0
+                    ? `Expected Value Setup LS 55-Trade (Risk $${currentAllowedRiskUsd}): +$${grossEv.toFixed(2)} / Trade | Lot: ${currentCalculatedLot.toFixed(2)}`
+                    : 'Mode Lockout Aktif — Lindungi Lantai Statis $4.700';
+
+                const isCleanAndComplete = (violations.length === 0) && (totalChecked === totalBoxes) && (thesisText.length >= 20);
+
+                if (isCleanAndComplete) {
+                    topScoreText.className = 'text-xs sm:text-sm font-mono font-extrabold text-emerald-400';
+                    topProgressBar.className = 'h-full bg-emerald-400 transition-all duration-300';
+                    topProgressBar.style.width = '100%';
+
+                    verdictBox.className = 'p-6 rounded-2xl bg-emerald-950/35 border-2 border-emerald-400/70 transition-all duration-300 shadow-lg shadow-emerald-500/15';
+                    verdictDot.className = 'w-3 h-3 rounded-full bg-emerald-400 animate-ping';
+                    verdictLabel.className = 'text-xs font-mono uppercase tracking-wider font-extrabold text-emerald-400';
+                    verdictLabel.textContent = 'VERIFIKASI 12/12 FUNDING PIPS PRO LULUS • ZERO VIOLATION';
+                    verdictTitle.textContent = `CLEAR TO EXECUTE — ${setup.entry.toUpperCase()} ${currentCalculatedLot.toFixed(2)} LOT (${sdLabel} • RISK $${currentAllowedRiskUsd})`;
+                    verdictSubtext.textContent = 'Seluruh syarat Makro, Lokasi SD, Liquidity Sweep (LS) Close, dan Psikologis terpenuhi. Eksekusi dengan tenang!';
+                    verdictPill.className = 'px-5 py-3 rounded-2xl font-mono font-extrabold text-base sm:text-lg bg-emerald-500 text-slate-950 border border-emerald-300 tracking-tight shadow-md';
+                    verdictPill.textContent = 'EXECUTE (12/12)';
+
+                    btnLog.disabled = false;
+                    btnLog.className = 'px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition cursor-pointer shadow';
+                } else {
+                    topScoreText.className = violations.length > 0 ? 'text-xs sm:text-sm font-mono font-extrabold text-rose-400' : 'text-xs sm:text-sm font-mono font-extrabold text-amber-400';
+                    topProgressBar.className = violations.length > 0 ? 'h-full bg-rose-500 transition-all duration-300' : 'h-full bg-amber-400 transition-all duration-300';
+                    topProgressBar.style.width = `${pct}%`;
+
+                    verdictBox.className = 'p-6 rounded-2xl bg-rose-950/35 border-2 border-rose-500/50 transition-all duration-300';
+                    verdictDot.className = 'w-3 h-3 rounded-full bg-rose-500 animate-pulse';
+                    verdictLabel.className = 'text-xs font-mono uppercase tracking-wider font-extrabold text-rose-400';
+
+                    if (violations.length > 0) {
+                        verdictLabel.textContent = `DIBLOKIR OLEH FILTER LARANGAN (${violations.length} PELANGGARAN)`;
+                        verdictTitle.textContent = 'HARD BANNED — TUTUP CHART / DILARANG ENTRY!';
+                        verdictSubtext.textContent = 'Parameter saat ini melanggar Hard Banned List, aturan SD, atau batas risiko Funding Pips.';
+                        verdictPill.textContent = `BANNED (${totalChecked}/12)`;
+                    } else {
+                        verdictLabel.textContent = 'KEPUTUSAN PROTOKOL FUNDING PIPS PRO';
+                        verdictTitle.textContent = 'DILARANG KLIK ORDER — SYARAT BELUM LENGKAP';
+                        verdictSubtext.textContent = `Anda baru memverifikasi ${totalChecked} dari 12 poin wajib. Pastikan seluruh gerbang & catatan jurnal di SOP 8 telah selesai.`;
+                        verdictPill.textContent = `NO TRADE (${totalChecked}/12)`;
+                    }
+
+                    verdictPill.className = 'px-5 py-3 rounded-2xl font-mono font-extrabold text-base sm:text-lg bg-rose-500/20 text-rose-300 border border-rose-500/40 tracking-tight';
+                    btnLog.disabled = true;
+                    btnLog.className = 'px-4 py-2 rounded-xl bg-emerald-600/30 text-emerald-300/50 border border-emerald-500/20 text-xs font-bold transition cursor-not-allowed';
+                }
+            } catch (err) {
+                console.error('Protocol evaluation error:', err);
+                showToast('Error evaluasi: ' + err.message, 'error');
+            }
+        }
+
+        /* =====================================================================
+           COPY, LOGGING & GOOGLE SHEETS SYNC
+           ===================================================================== */
+        async function copyJournalNote() {
+            const input = document.getElementById('journalThesisInput');
+            const copyText = document.getElementById('copyBtnText');
+            if (!input.value.trim()) {
+                fillTemplateThesis();
+            }
+            const ok = await copyTextSafe(input.value);
+            if (ok) {
+                copyText.textContent = '✓ Tersalin!';
+                showToast('Catatan jurnal berhasil disalin ke clipboard.', 'success');
+                setTimeout(() => { copyText.textContent = 'Salin Catatan Note'; }, 2000);
+            } else {
+                copyText.textContent = 'Gagal Salin';
+                showToast('Gagal menyalin otomatis. Silakan blok teks & Ctrl+C.', 'error');
+            }
+        }
+
+        async function copySheetRowTsv() {
+            const session = document.getElementById('paramSession').value;
+            const setup = getDerivedSetup();
+            const score = parseInt(document.getElementById('paramScore').value, 10);
+            const geoRaw = document.getElementById('paramGeo').value;
+            const geo = (geoRaw === 'NEWS_WAIT' || geoRaw === 'NEWS_NOW') ? 'NEWS' : geoRaw;
+            const tech = document.getElementById('paramTech').value;
+            const outcome = document.getElementById('defaultOutcomeSelect').value || 'OPEN';
+            const winVal = outcome === 'TP' ? '1' : (outcome === 'SL' ? '0' : '');
+            const dateIso = new Date().toISOString().split('T')[0];
+            const nextTradeNo = getNextTradeNumber();
+
+            const sellScore = setup.entry === 'Sell' ? score : 0;
+            const buyScore = setup.entry === 'Buy' ? score : 0;
+
+            const tsvRow = `${nextTradeNo}\t${dateIso}\t${session}\tXAU/USD\t${setup.cond}\t${setup.entry}\t${sellScore}\t${buyScore}\t${geo}\t${tech}\t${outcome}\t${winVal}`;
+            const ok = await copyTextSafe(tsvRow);
+            const btn = document.getElementById('copyRowBtnText');
+
+            if (ok) {
+                btn.textContent = `✓ Baris #${nextTradeNo} Tersalin!`;
+                showToast(`Baris Data Trading #${nextTradeNo} siap di-paste (Ctrl+V) ke Google Sheets.`, 'success');
+                setTimeout(() => { btn.textContent = 'Salin Baris Data Trading'; }, 2500);
+            } else {
+                showToast('Gagal menyalin baris ke clipboard.', 'error');
+            }
+        }
+
+        async function logVerifiedTrade() {
+            const phase = document.getElementById('fpPhaseSelect').value.toUpperCase();
+            const session = document.getElementById('paramSession').value;
+            const setup = getDerivedSetup();
+            const sdVal = parseFloat(document.getElementById('paramSd').value);
+            const sdLabel = sdVal > 0 ? `+${sdVal} SD` : (sdVal < 0 ? `${sdVal} SD` : 'SD 0');
+            const modeLabel = setup.isCounterTrend ? 'CT' : 'Searah';
+            const score = parseInt(document.getElementById('paramScore').value, 10);
+            const geoRaw = document.getElementById('paramGeo').value;
+            const geo = (geoRaw === 'NEWS_WAIT' || geoRaw === 'NEWS_NOW') ? 'NEWS' : geoRaw;
+            const tech = document.getElementById('paramTech').value;
+            const riskInfo = `Risk $${currentAllowedRiskUsd} • ${currentCalculatedLot.toFixed(2)} Lot (FP $5K ${phase})`;
+            const thesis = document.getElementById('journalThesisInput').value.trim();
+            const outcome = document.getElementById('defaultOutcomeSelect').value || 'OPEN';
+
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+            const dateIso = now.toISOString().split('T')[0];
+
+            const btnLog = document.getElementById('btnLogTrade');
+            const originalText = 'Simpan & Kirim ke Google Sheets';
+            const webhookUrl = localStorage.getItem('xau_sheets_webhook_url') || '';
+
+            let syncStatus = 'Lokal';
+            if (webhookUrl) {
+                btnLog.textContent = 'Mengirim ke Google Sheets...';
+                btnLog.disabled = true;
+                try {
+                    const payload = {
+                        date: dateIso,
+                        session: session,
+                        cond: setup.cond,
+                        entry: setup.entry,
+                        sellScore: setup.entry === 'Sell' ? score : 0,
+                        buyScore: setup.entry === 'Buy' ? score : 0,
+                        geo: geo,
+                        tech: tech,
+                        outcome: outcome,
+                        thesis: `[${modeLabel} | ${sdLabel}] ${thesis}`
+                    };
+                    await fetch(webhookUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(payload)
+                    });
+                    syncStatus = '✓ Terkirim ke Google Sheets';
+                } catch (_) {
+                    syncStatus = '⚠ Gagal Sync (Tersimpan Lokal)';
+                }
+                btnLog.textContent = '✓ Tersimpan!';
+                setTimeout(() => {
+                    btnLog.textContent = originalText;
+                    evaluateProtocol();
+                }, 2200);
+            }
+
+            const tradeNo = getNextTradeNumber();
+            const logs = JSON.parse(localStorage.getItem('xau_preflight_logs') || '[]');
+            logs.unshift({
+                tradeNo: tradeNo,
+                time: timeStr,
+                setup: `${setup.cond}+${setup.entry} (${modeLabel} • ${sdLabel}) | Skor ${score} | ${tech}`,
+                risk: riskInfo,
+                thesis: thesis,
+                sync: syncStatus
+            });
+            localStorage.setItem('xau_preflight_logs', JSON.stringify(logs.slice(0, 15)));
+            localStorage.setItem('xau_next_trade_no', String(tradeNo + 1));
+
+            updateNextTradeBadge();
+            renderSessionLogs();
+            showToast(`Trade #${tradeNo} tersimpan (${syncStatus}).`, 'success');
+        }
+
+        function toggleSheetsModal() {
+            document.getElementById('sheetsConfigModal').classList.toggle('hidden');
+        }
+
+        function saveWebhookUrl() {
+            const url = document.getElementById('webhookUrlInput').value.trim();
+            const feedback = document.getElementById('webhookSaveFeedback');
+            const dot = document.getElementById('sheetsStatusDot');
+            const label = document.getElementById('sheetsBtnLabel');
+
+            if (url && url.startsWith('https://script.google.com/')) {
+                localStorage.setItem('xau_sheets_webhook_url', url);
+                feedback.textContent = '✓ Terhubung! Setiap klik Simpan akan otomatis mengisi Data Trading & Note.';
+                feedback.className = 'text-[11px] font-mono text-emerald-400';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                label.textContent = 'Sheets Terhubung';
+                showToast('Koneksi Google Sheets aktif!', 'success');
+            } else {
+                localStorage.removeItem('xau_sheets_webhook_url');
+                feedback.textContent = 'URL dikosongkan / belum valid. Mode penyimpanan lokal aktif.';
+                feedback.className = 'text-[11px] font-mono text-amber-400';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                label.textContent = 'Hubungkan Google Sheets';
+            }
+        }
+
+        async function copyAppsScriptCode() {
+            const box = document.getElementById('appsScriptCodeBox');
+            const btnText = document.getElementById('copyScriptBtnText');
+            if (!box) return;
+            const detailsEl = box.closest('details');
+            if (detailsEl) detailsEl.open = true;
+
+            const ok = await copyTextSafe(box.value);
+            if (ok) {
+                btnText.textContent = '✓ Kode Apps Script Tersalin!';
+                showToast('Kode Apps Script berhasil disalin.', 'success');
+                setTimeout(() => { btnText.textContent = 'Salin Kode Apps Script'; }, 2200);
+            } else {
+                btnText.textContent = 'Gagal Menyalin';
+                showToast('Gagal menyalin otomatis.', 'error');
+            }
+        }
+
+        function renderSessionLogs() {
+            const container = document.getElementById('sessionLogContainer');
+            const logs = JSON.parse(localStorage.getItem('xau_preflight_logs') || '[]');
+
+            if (logs.length === 0) {
+                container.innerHTML = `<div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 text-slate-400 text-center">Belum ada transaksi Funding Pips yang diverifikasi pada sesi ini.</div>`;
+                return;
+            }
+
+            container.innerHTML = logs.map((item, idx) => `
+                <div class="p-3.5 rounded-xl bg-slate-900/85 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-mono font-bold text-[10px]">FP #${item.tradeNo || (logs.length - idx)}</span>
+                            <span class="font-mono font-bold text-white">${item.setup}</span>
+                            <span class="text-slate-400 font-mono text-[11px]">• ${item.time}</span>
+                            <span class="px-2 py-0.5 rounded bg-slate-800 text-cyan-300 font-mono text-[10px]">${item.sync || 'Lokal'}</span>
+                        </div>
+                        <p class="text-slate-300 text-xs">${item.thesis}</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 font-mono text-[11px] text-amber-400 shrink-0 self-start sm:self-center">
+                        ${item.risk}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        // Inline two-click confirmation without browser confirm()
+        function clearSessionLogs() {
+            const btn = document.getElementById('clearLogsBtn');
+            if (!clearLogsArmed) {
+                clearLogsArmed = true;
+                btn.textContent = 'Klik lagi untuk konfirmasi hapus';
+                btn.className = 'text-xs font-mono text-rose-400 font-bold underline transition';
+                clearLogsResetTimer = setTimeout(() => {
+                    clearLogsArmed = false;
+                    btn.textContent = 'Hapus Riwayat';
+                    btn.className = 'text-xs font-mono text-slate-400 hover:text-rose-400 transition';
+                }, 3500);
+                return;
+            }
+            if (clearLogsResetTimer) clearTimeout(clearLogsResetTimer);
+            clearLogsArmed = false;
+            btn.textContent = 'Hapus Riwayat';
+            btn.className = 'text-xs font-mono text-slate-400 hover:text-rose-400 transition';
+            localStorage.removeItem('xau_preflight_logs');
+            renderSessionLogs();
+            showToast('Riwayat log lokal berhasil dihapus.', 'info');
+        }
+
+        function resetAllProtocol() {
+            document.querySelectorAll('.pf-check').forEach(chk => { chk.checked = false; });
+            document.getElementById('riskModeSelect').value = 'safe25';
+            document.getElementById('dailyStatusSelect').value = 'trade1';
+            document.getElementById('streakStatusSelect').value = 'normal';
+            document.getElementById('paramMarketCond').value = 'Bull';
+            document.getElementById('paramTradeMode').value = 'Searah';
+            document.getElementById('paramSd').value = '-2';
+            document.getElementById('paramSession').value = 'New York';
+            document.getElementById('paramScore').value = '2';
+            document.getElementById('paramGeo').value = 'Nothing';
+            document.getElementById('paramTech').value = 'LS';
+            document.getElementById('slDistanceInput').value = '6';
+            document.getElementById('journalThesisInput').value = '';
+            handleThesisInput();
+            evaluateProtocol();
+            showToast('Checklist berhasil direset ke kondisi awal.', 'info');
+        }
+
+        window.onload = function () {
+            const savedUrl = localStorage.getItem('xau_sheets_webhook_url') || '';
+            if (savedUrl) {
+                document.getElementById('webhookUrlInput').value = savedUrl;
+                const feedback = document.getElementById('webhookSaveFeedback');
+                const dot = document.getElementById('sheetsStatusDot');
+                const label = document.getElementById('sheetsBtnLabel');
+                feedback.textContent = '✓ Terhubung! Setiap klik Simpan akan otomatis mengisi Data Trading & Note.';
+                feedback.className = 'text-[11px] font-mono text-emerald-400';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                label.textContent = 'Sheets Terhubung';
+            }
+
+            const savedPhase = localStorage.getItem('xau_fp_phase');
+            if (savedPhase && document.getElementById('fpPhaseSelect')) {
+                document.getElementById('fpPhaseSelect').value = savedPhase;
+            }
+            const savedRiskMode = localStorage.getItem('xau_fp_risk_mode');
+            if (savedRiskMode && document.getElementById('riskModeSelect')) {
+                document.getElementById('riskModeSelect').value = savedRiskMode;
+            }
+
+            updateNextTradeBadge();
+            evaluateProtocol();
+            renderSessionLogs();
+        };
+    </script>
+</body>
+</html>
